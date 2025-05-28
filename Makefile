@@ -1,0 +1,26 @@
+TARGET=shredder
+OBJS=main.o files.o random.o
+CC=gcc
+CFLAGS=-Wall -Wextra -Werror -m32 -Wpedantic
+
+
+all: clean $(TARGET)
+
+
+$(TARGET): $(OBJS)
+	gcc $(CFLAGS) -o $(TARGET) $(OBJS)
+	strip --strip-all $(TARGET)
+
+
+debug: CFLAGS += -DDEBUG
+debug: clean  $(TARGET)
+
+
+%.o: %.c
+	gcc $(CFLAGS) -c -o $@ $<
+
+
+clean:
+	-rm $(TARGET)
+	-rm $(OBJS)
+
