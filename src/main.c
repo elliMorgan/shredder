@@ -29,19 +29,6 @@ struct option const long_opts[] =
 };
 
 
-struct Options
-
-
-{
-
-
-	int times;
-	int pad;
-
-
-};
-
-
 void help(char *progname)
 
 
@@ -137,7 +124,7 @@ int main(
 
 
 	int currentFlag;
-	struct Options flags = {TIMES, PADDINGSIZE};
+	OPTIONS flags = {TIMES, PADDINGSIZE};
 	while ( (currentFlag=getopt_long(argc, argv, "ht:p:", long_opts, NULL)) != -1 )
 
 
@@ -194,9 +181,76 @@ int main(
 
 	(void)flags;
 
+
+	char** file = argv + optind;
 	int nFiles = argc-optind;
 	if ( !nFiles )
 		e_usage(EXIT_USAGE, argv[0]);
+
+
+	for ( int currentFile = 0; currentFile < nFiles; currentFile++ )
+
+
+	{
+
+
+		SHREDDERFILE ShredderFile;
+
+
+		if ( checkIfFileExists(file[currentFile]) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "%s", file[currentFile]);
+
+
+		}  //  if ( checkIfFileExists(file[currentFile]) == -1 )
+
+
+
+		else if ( OpenFile(file[currentFile], "r+", &ShredderFile) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while opening %s", file[currentFile]);
+
+
+		}  //  else if ( OpenFile(file[currentFile], "r+", &ShredderFile) == -1 )
+
+
+		else if ( ShredFile(&ShredderFile, flags) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while shredding %s", file[currentFile]);
+
+
+		}  //  else if ( ShredFile(file[currentFile], "r+", &ShredderFile) == -1 )
+
+
+		else if ( CloseFile(&ShredderFile) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while shredding %s", file[currentFile]);
+
+
+		}  //  else if ( CloseFile(&ShredderFile) == -1 )
+
+
+
+	}  //  for ( int currentFile = 0; currentFile < nFiles; currentFile++ )
+
+
+	return 0;
 
 
 }  //  int main(int argc, char** argv)

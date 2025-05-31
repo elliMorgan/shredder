@@ -264,17 +264,17 @@ size_t ReadFromFile(PSHREDDERFILE pShredderFile, void* buf, size_t nmemb, size_t
 }  //  size_t ReadFromFile(PSHREDDERFILE pShredderFile, void* buf, size_t nmemb, size_t size)
 
 
-long CalcShreddedFileSize(PSHREDDERFILE pShredderFile)
+long CalcShreddedFileSize(PSHREDDERFILE pShredderFile, OPTIONS flags)
 
 
 {
 
 	DEBUGLOGSTATUS("Calculating the size of file %s when shredded.\n", pShredderFile->name);
 	long size;
-	if ( (pShredderFile->size % PADDINGSIZE) == 0 )
+	if ( (pShredderFile->size % flags.pad) == 0 )
 		size = pShredderFile->size;
 	else
-		size = (pShredderFile->size) + (PADDINGSIZE - (pShredderFile->size)%PADDINGSIZE);
+		size = (pShredderFile->size) + (flags.pad - (pShredderFile->size)%flags.pad);
 	DEBUGLOGGOOD("Calculated the size of file %s when shredded: %ld.\n", pShredderFile->name, size);
 	return size;
 
@@ -344,8 +344,10 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 {
 
 
-	long amountOverwritten = 0;
-	unsigned char buf[PADDINGSIZE];
+	unsigned char buf[1024];
+	int amountOverwritten = 0;
+	int buf_i = 0;
+	int writeRet = 0;
 	DEBUGLOGSTATUS("Setting position of file %s to start\n", pShredderFile->name);
 	if ( fseek(pShredderFile->file, 0, SEEK_SET) == -1 || ftell(pShredderFile->file) != 0 )
 
@@ -353,6 +355,7 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 	{
 
 
+		
 		DEBUGLOGBAD("Unable to set file pointer to start of file: %s\n", pShredderFile->name);
 		return -1;
 
@@ -360,44 +363,78 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 	}  //  if ( fseek(pShredderFile->file, 0, SEEK_SET) == -1 )
 
 
-	while ( amountOverwritten < amountToOverwrite )
+
+	for ( amountOverwritten = 0, buf_i = 0; amountOverwritten < amountToOverwrite; amountOverwritten++)
 
 
 	{
 
 
-		unsigned char *rb = randomBytes(buf, sizeof(buf));
-		if ( rb != buf )
+		if ( (uint)buf_i < sizeof(buf) )
 
 
 		{
 
 
-			DEBUGLOGBAD("RB %p is not equal to BUF %p\n", rb, buf);
-			return -1;
+			buf[buf_i++] = Random32BitNumber();
 
 
-		}  //  if ( rb != buf )
+		}  //  if ( buf_i >= sizeof(buf) )
 
 
-		if ( (int)WriteToFile(pShredderFile, buf, sizeof(buf), sizeof(unsigned char)) == -1 )
+		else if ( ( writeRet=WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) ) == -1 )
 
 
 		{
 
 
-			DEBUGLOGBAD("Unable to write to file %s.\n", pShredderFile->name);
+			DEBUGLOGBAD("Unable to write to file %s\n", pShredderFile->name);
 			return -1;
 
 
-		}  //  if ( WriteToFile(pShredderFile, buf, sizeof(buf), sizeof(unsigned char)) == -1 )
+		}  //  else if ( ( writeRet=WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) ) == -1 )
 
 
-		amountOverwritten+=sizeof(buf);
-		DEBUGLOGGOOD("Overwrote %ld bytes out of %ld bytes of file %s\n", amountOverwritten, amountToOverwrite, pShredderFile->name);
+		else
 
 
-	}  //  while ( amountOverwritten < amountToOverwrite )
+		{
+
+
+			DEBUGLOGGOOD("Wrote to file %s successfully\n", pShredderFile->name);
+			buf_i = 0;
+
+
+		}  //  else
+
+
+
+	}  //  for ( amountOverwritten = 0, buf_i = 0; i < amountToOverwrite; i++)
+
+
+	if ( buf_i && ( writeRet=WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) ) != -1 )
+
+
+	{
+
+
+		DEBUGLOGGOOD("Wrote last bytes to file %s.\n", pShredderFile->name);
+
+
+	}  //  if ( buf_i )
+
+
+	else if ( writeRet == -1 )
+
+
+	{
+
+
+			DEBUGLOGBAD("Unable to write to file %s\n", pShredderFile->name);
+			return -1;
+		
+
+	}  //  else if ( writeRet == -1 )
 
 
 	return amountOverwritten;
@@ -406,7 +443,7 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 }  //  int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 
 
-int ShredFile(PSHREDDERFILE pShredderFile)
+int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 
 
 {
@@ -415,10 +452,10 @@ int ShredFile(PSHREDDERFILE pShredderFile)
 	int round = 0;
 
 	DEBUGLOGSTATUS("Calculating shredded file size for file %s\n", pShredderFile->name);
-	long shreddedFileSize = CalcShreddedFileSize(pShredderFile);
+	long shreddedFileSize = CalcShreddedFileSize(pShredderFile, flags);
 	DEBUGLOGGOOD("Calculated shredded file size for file %s: %ld\n", pShredderFile->name, shreddedFileSize);
 
-	while ( round < TIMES )
+	while ( round < flags.times )
 
 
 	{
@@ -448,5 +485,5 @@ int ShredFile(PSHREDDERFILE pShredderFile)
 	return 1;
 
 
-}  //  int ShredFile(PSHREDDERFILE pShredderFile)
+}  //  int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 

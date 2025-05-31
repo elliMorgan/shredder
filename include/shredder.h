@@ -2,6 +2,19 @@
 #define SHREDDER_H
 
 
+typedef struct _OPTIONS
+
+
+{
+
+
+	int times;
+	int pad;
+
+
+} OPTIONS, *POPTIONS;
+
+
 #include<stdio.h>
 #include<ctype.h>
 #include<stdint.h>
@@ -11,6 +24,7 @@
 #include<getopt.h>
 #include<math.h>
 #include <stdbool.h>
+#include <error.h>
 #include "util.h"
 #include "files.h"
 #include "debuglog.h"
