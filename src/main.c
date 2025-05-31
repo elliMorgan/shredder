@@ -1,4 +1,103 @@
-#include "shredder.h"
+#include <shredder.h>
+
+
+enum EXIT_ERROR_CODES
+
+
+{
+
+
+	EXIT_USAGE=1,
+	EXIT_HELP,
+	EXIT_PROGRAM_FAILURE,
+
+
+};
+
+
+struct option const long_opts[] = 
+
+
+{
+
+
+	{"help", no_argument, NULL, 'h'},
+	{"times", required_argument, NULL, 't'},
+	{"pad", required_argument, NULL, 'p'}
+
+
+};
+
+
+struct Options
+
+
+{
+
+
+	int times;
+	int pad;
+
+
+};
+
+
+void help(char *progname)
+
+
+{
+
+
+	fprintf(stdout, "%s: Repeatedly overwrite the provided files, making the recovery\n\
+virtually impossible, even with specialized software, or very expensive hardware.\n\
+\n", progname);
+	printf("\
+	-h, --help Display this message and exit.\n\
+	-t, --times Overwrite file/s N times instead of default(%d).\n\
+	-p, --pad Pad the shredded file to N bytes instead of default(%d).\
+", TIMES, PADDINGSIZE);
+
+
+}  //  void help(char *progname)
+
+
+void e_help(char *progname)
+
+
+{
+
+
+	help(progname);
+	exit(EXIT_HELP);
+
+
+}  //  void e_help(char *progname)
+
+
+void usage(char *progname)
+
+
+{
+
+
+	printf("Usage: %s [OPTIONS] [FILES]\n", progname);
+	help(progname);
+
+
+}  //  void usage()
+
+
+void e_usage(int exit_code, char *progname)
+
+
+{
+
+
+	usage(progname);
+	exit(exit_code);
+
+
+}  //  void e_usage(int exit_code)
 
 
 int getConf()
@@ -37,138 +136,67 @@ int main(
 {
 
 
-	if ( argc < 2 )
-
-
-	{
-	
-
-
-		DEBUGLOGBAD("Not enough arguments provided by the user: given: %d required: %d\n", argc, 2);
-		printf("Usage: %s [FILES]\n", argv[0]);
-
-	
-	}
-
-
-	int result = getConf();
-	if ( !result )
+	int currentFlag;
+	struct Options flags = {TIMES, PADDINGSIZE};
+	while ( (currentFlag=getopt_long(argc, argv, "ht:p:", long_opts, NULL)) != -1 )
 
 
 	{
 
 
-		DEBUGLOGSTATUS("The user did not give double confirmation. Aborting.\n");
-		printf("Aborting...\n");
-		return 0;
-
-
-	}  //  if ( !result )
-
-
-	DEBUGLOGSTATUS("Running program.\n");
-
-
-	// unsigned char buf[32];
-	// randomBytes(buf, sizeof(buf));
-	// write(1, buf, sizeof(buf));
-
-	int counter = 1;
-
-
-	while ( counter < argc )
-
-
-	{
-
-
-		if ( checkIfFileExists(argv[counter]) == -1 )
+		switch ( currentFlag )
 
 
 		{
 
 
-			printf("Error: file %s does not exist.\n", argv[counter]);
-			counter++;
-			continue;
-
-
-		}  //  if ( checkIfFileExists(argv[counter]) == -1 )
-
-
-		SHREDDERFILE ShredderFile;
-
-
-		if ( OpenFile(argv[counter], "rb+", &ShredderFile) == -1 )
-
-
-		{
-
-
-			DEBUGLOGBAD("Unable to open file %s.\n", argv[counter]);
-			printf("Error while opening file %s: ", argv[counter]);
-			
-
-			switch ( errno )
+		case 'h':
+			e_help(argv[0]);
+			break;
+		case 't':
+			if ( !isInt(optarg) )
 
 
 			{
 
 
-			case EACCES:
-				// DEBUGLOGBAD("Invalid permissions.\n"); 
-				printf("Invalid permissions.\n"); 
-				break;
-			case EISDIR:
-				// DEBUGLOGBAD("Is directory.\n"); 
-				printf("Is directory.\n"); 
-				break;
-			default:
-				// DEBUGLOGBAD("Unknown.\n"); 
-				printf("Unknown.\n"); 
-
-			}  //  switch ( errno )
+				fprintf(stderr, "%s: Invalid number: %s\n", argv[0], optarg);
+				e_usage(EXIT_PROGRAM_FAILURE, argv[0]);
 
 
-			counter++;
-			continue;
+			}  //  if ( !isInt(optarg) )
+			flags.times = atoi(optarg);
+			break;
+		case 'p':
+			if ( !isInt(optarg) )
 
 
-		}  //  if ( OpenFile(argv[counter], "rb", &ShredderFile) == -1 )
+			{
 
 
-		if ( ShredFile(&ShredderFile) == -1 )
+				fprintf(stderr, "%s: Invalid number: %s\n", argv[0], optarg);
+				e_usage(EXIT_PROGRAM_FAILURE, argv[0]);
 
 
-		{
+			}  //  if ( !isInt(optarg) )
+			flags.pad = atoi(optarg);			
+			break;
+		default:
+			printf("Unknown option: %c\n", currentFlag);
+			break;
 
 
-			DEBUGLOGBAD("Unable to shred file %s.\n", argv[counter]);
-			printf("Error while shredding file %s\n", argv[counter]);
+		}  //  switch ( currentFlag )
 
 
-		}  //  if ( ShredFile(&ShredderFile) ) 
+	}  //  while ( (currentFlag=getopt_long(argc, argv, "t:p:")) != -1 )
 
 
-		if ( CloseFile(&ShredderFile) == -1 )
+	(void)flags;
 
-
-		{
-
-
-			DEBUGLOGBAD("Unable to close file %s.\n", argv[counter]);
-			printf("Error while closing file %s\n", argv[counter]);
-			counter++;
-			continue;
-
-
-		}  //  if ( CloseFile(&ShredderFile) == -1 )
-
-
-		counter++;
-
-
-	}  //  while ( counter < argc )
+	int nFiles = argc-optind;
+	if ( !nFiles )
+		e_usage(EXIT_USAGE, argv[0]);
 
 
 }  //  int main(int argc, char** argv)

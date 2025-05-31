@@ -1,5 +1,5 @@
 TARGET=shredder
-OBJS=main.o files.o random.o
+OBJS=main.o files.o util.o random.o
 CC=gcc
 CFLAGS=-Wall -I../include -Wextra -Werror -m32 -Wpedantic
 

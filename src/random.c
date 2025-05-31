@@ -1,6 +1,7 @@
-#include "shredder.h"
+#include <shredder.h>
 
 
+//  This is not meant to be cryptographically secure as per FIPS standards
 uint32_t Random32BitNumber()
 
 

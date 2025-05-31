@@ -9,6 +9,9 @@
 #include<x86intrin.h>
 #include<errno.h>
 #include<getopt.h>
+#include<math.h>
+#include <stdbool.h>
+#include "util.h"
 #include "files.h"
 #include "debuglog.h"
 #include "random.h"
