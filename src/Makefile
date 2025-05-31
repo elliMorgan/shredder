@@ -1,7 +1,7 @@
 TARGET=shredder
 OBJS=main.o files.o random.o
 CC=gcc
-CFLAGS=-Wall -Wextra -Werror -m32 -Wpedantic
+CFLAGS=-Wall -I../include -Wextra -Werror -m32 -Wpedantic
 
 
 all: clean $(TARGET)
