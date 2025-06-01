@@ -1,6 +1,31 @@
 #include "shredder.h"
 
 
+int RemoveFile(PSHREDDERFILE pShredderFile)
+
+
+{
+
+
+	if ( !pShredderFile->name || !pShredderFile->file )
+
+
+	{
+
+
+		DEBUGLOGBAD("Empty PSHREDDERFILE provided, returning.\n");
+		return -1;
+
+
+	}  //  if ( !pShredderFile->name || !pShredderFile->file )
+
+
+	return remove(pShredderFile->name);
+
+
+}  //  int RemoveFile(char *file)
+
+
 int checkIfFileExists(char *file)
 
 
@@ -348,6 +373,7 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 	int amountOverwritten = 0;
 	int buf_i = 0;
 	int writeRet = 0;
+	DEBUGLOGSTATUS("Overwriting file %s with %ld bytes\n", pShredderFile->name, amountToOverwrite);
 	DEBUGLOGSTATUS("Setting position of file %s to start\n", pShredderFile->name);
 	if ( fseek(pShredderFile->file, 0, SEEK_SET) == -1 || ftell(pShredderFile->file) != 0 )
 
@@ -370,43 +396,32 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 	{
 
 
-		if ( (uint)buf_i < sizeof(buf) )
-
+		if ( buf_i >= (int)sizeof(buf) )
 
 		{
 
+			// I know that this is bad, but when I attempted to arrange this
+			// code an a coherent manner, it did not write all of the random
+			// data.
+			if ( (int)WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) )  == -1)
 
-			buf[buf_i++] = Random32BitNumber();
+
+			{
+
+
+				DEBUGLOGBAD("Unable to write to file %s.\n", pShredderFile->name);
+				return -1;
+
+			}  //  if ( WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) )
+
+
+			buf_i = 0;
 
 
 		}  //  if ( buf_i >= sizeof(buf) )
 
 
-		else if ( ( writeRet=WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) ) == -1 )
-
-
-		{
-
-
-			DEBUGLOGBAD("Unable to write to file %s\n", pShredderFile->name);
-			return -1;
-
-
-		}  //  else if ( ( writeRet=WriteToFile(pShredderFile, buf, buf_i, sizeof(unsigned char) ) ) == -1 )
-
-
-		else
-
-
-		{
-
-
-			DEBUGLOGGOOD("Wrote to file %s successfully\n", pShredderFile->name);
-			buf_i = 0;
-
-
-		}  //  else
-
+		buf[buf_i++] = Random8BitNumber();
 
 
 	}  //  for ( amountOverwritten = 0, buf_i = 0; i < amountToOverwrite; i++)
@@ -418,7 +433,7 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 	{
 
 
-		DEBUGLOGGOOD("Wrote last bytes to file %s.\n", pShredderFile->name);
+		DEBUGLOGGOOD("Wrote last %d bytes to file %s.\n", buf_i, pShredderFile->name);
 
 
 	}  //  if ( buf_i )
@@ -432,7 +447,7 @@ int ShredFileRound(PSHREDDERFILE pShredderFile, long amountToOverwrite)
 
 			DEBUGLOGBAD("Unable to write to file %s\n", pShredderFile->name);
 			return -1;
-		
+
 
 	}  //  else if ( writeRet == -1 )
 
@@ -461,6 +476,7 @@ int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 	{
 
 
+		VERBOSEPRINT(flags, "Overwriting %s(%d/%d)\n", pShredderFile->name, round+1, flags.times);
 		DEBUGLOGSTATUS("Running shred #%d on file %s\n", round, pShredderFile->name);
 		if ( ShredFileRound(pShredderFile, shreddedFileSize) == -1 )
 
@@ -475,6 +491,7 @@ int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 		}  //  if ( ShredFileRound(pShredderFile) == -1 )
 
 
+		VERBOSEPRINT(flags, "Overwrote %s(%d/%d)\n", pShredderFile->name, round+1, flags.times);
 		round++;
 		DEBUGLOGGOOD("Ran shred #%d on file %s\n", round, pShredderFile->name);
 

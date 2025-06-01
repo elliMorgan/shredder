@@ -23,7 +23,10 @@ struct option const long_opts[] =
 
 	{"help", no_argument, NULL, 'h'},
 	{"times", required_argument, NULL, 't'},
-	{"pad", required_argument, NULL, 'p'}
+	{"pad", required_argument, NULL, 'p'},
+	{"remove", no_argument, NULL, 'r'},
+	{"ignore-warnings", no_argument, NULL, 'i'},
+	{"verbose", no_argument, NULL, 'v'}
 
 
 };
@@ -35,13 +38,17 @@ void help(char *progname)
 {
 
 
-	fprintf(stdout, "%s: Repeatedly overwrite the provided files, making the recovery\n\
-virtually impossible, even with specialized software, or very expensive hardware.\n\
+	fprintf(stdout, "\
+%s: Repeatedly overwrite the provided files, making the recovery virtually impossible, \n\
+even with specialized software, or very expensive hardware.\n\
 \n", progname);
-	printf("\
+	fprintf(stdout, "\
 	-h, --help Display this message and exit.\n\
 	-t, --times Overwrite file/s N times instead of default(%d).\n\
-	-p, --pad Pad the shredded file to N bytes instead of default(%d).\
+	-p, --pad Pad the shredded file to N bytes instead of default(%d).\n\
+	-r, --remove Remove the file/s provided once shredding is complete.\n\
+	-i, --ignore-warnings Ignore the warnings and immediately destroy the files.\n\
+	-v, --verbose Display the current progress and status of the program.\n\
 ", TIMES, PADDINGSIZE);
 
 
@@ -124,8 +131,8 @@ int main(
 
 
 	int currentFlag;
-	OPTIONS flags = {TIMES, PADDINGSIZE};
-	while ( (currentFlag=getopt_long(argc, argv, "ht:p:", long_opts, NULL)) != -1 )
+	OPTIONS flags = {TIMES, PADDINGSIZE, false, false, false};
+	while ( (currentFlag=getopt_long(argc, argv, "ivhrt:p:", long_opts, NULL)) != -1 )
 
 
 	{
@@ -168,8 +175,18 @@ int main(
 			}  //  if ( !isInt(optarg) )
 			flags.pad = atoi(optarg);			
 			break;
+		case 'r':
+			flags.remove = true;
+			break;
+		case 'i':
+			flags.ignoreWarnings = true;
+			break;
+		case 'v':
+			flags.verbose = true;
+			break;
 		default:
-			printf("Unknown option: %c\n", currentFlag);
+			e_usage(EXIT_USAGE, argv[0]);
+			// printf("Unknown option: %c\n", currentFlag);
 			break;
 
 
@@ -179,13 +196,25 @@ int main(
 	}  //  while ( (currentFlag=getopt_long(argc, argv, "t:p:")) != -1 )
 
 
-	(void)flags;
+	// (void)flags;
 
 
 	char** file = argv + optind;
 	int nFiles = argc-optind;
 	if ( !nFiles )
 		e_usage(EXIT_USAGE, argv[0]);
+
+
+	if ( !flags.ignoreWarnings && getConf() != 1 )
+
+
+	{
+
+
+		printf("Aborting...");
+
+
+	}  //  if ( !flags.ignoreWarnings && getConf() != 1 )
 
 
 	for ( int currentFile = 0; currentFile < nFiles; currentFile++ )
@@ -245,6 +274,18 @@ int main(
 
 		}  //  else if ( CloseFile(&ShredderFile) == -1 )
 
+
+
+		if ( flags.remove && RemoveFile(&ShredderFile) != 0 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while removing file %s", file[currentFile]);
+
+
+		}  //  if ( flags.remove )
 
 
 	}  //  for ( int currentFile = 0; currentFile < nFiles; currentFile++ )

@@ -4,7 +4,7 @@
 
 #include "shredder.h"
 
-
+int Random8BitNumber();
 uint32_t Random32BitNumber();
 unsigned char *randomBytes(unsigned char *buf, int length);
 

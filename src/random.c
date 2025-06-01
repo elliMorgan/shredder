@@ -24,6 +24,34 @@ uint32_t Random32BitNumber()
 }  //  uint32_t Random32BitNumber()
 
 
+uint16_t Random16BitNumber()
+
+
+{
+
+
+	uint32_t randomNumber;
+	randomNumber = Random32BitNumber()%0xFFFF;
+	return randomNumber;
+
+
+}  //  uint32_t Random16BitNumber()
+
+
+int Random8BitNumber()
+
+
+{
+
+
+	uint16_t randomNumber;
+	randomNumber = Random16BitNumber()%0xFF;
+	return (int)randomNumber;
+
+
+}  //  uint32_t Random16BitNumber()
+
+
 unsigned char *randomBytes(unsigned char *buf, int length)
 
 
@@ -39,7 +67,7 @@ unsigned char *randomBytes(unsigned char *buf, int length)
 
 
 		// DEBUGLOGSTATUS("Generating number %d.\n", counter + 1);
-		*buf = Random32BitNumber();
+		*buf = Random8BitNumber();
 		counter++;
 		buf++;
 

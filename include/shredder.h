@@ -2,6 +2,19 @@
 #define SHREDDER_H
 
 
+#include<stdio.h>
+#include<ctype.h>
+#include<stdint.h>
+#include<stdbool.h>
+#include<unistd.h>
+#include<x86intrin.h>
+#include<errno.h>
+#include<getopt.h>
+#include<math.h>
+#include <stdbool.h>
+#include <error.h>
+
+
 typedef struct _OPTIONS
 
 
@@ -10,21 +23,13 @@ typedef struct _OPTIONS
 
 	int times;
 	int pad;
+	bool remove;
+	bool ignoreWarnings;
+	bool verbose;
 
 
 } OPTIONS, *POPTIONS;
 
-
-#include<stdio.h>
-#include<ctype.h>
-#include<stdint.h>
-#include<unistd.h>
-#include<x86intrin.h>
-#include<errno.h>
-#include<getopt.h>
-#include<math.h>
-#include <stdbool.h>
-#include <error.h>
 #include "util.h"
 #include "files.h"
 #include "debuglog.h"
@@ -34,5 +39,9 @@ typedef struct _OPTIONS
 #define PADDINGSIZE 4096
 #define TIMES 100
 
+
+#define VERBOSEPRINT(flags, ...) \
+if ( flags.verbose ) \
+	printf(__VA_ARGS__); \
 
 #endif

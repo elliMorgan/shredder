@@ -19,6 +19,7 @@ typedef struct _SHREDDERFILE
 } SHREDDERFILE, *PSHREDDERFILE;
 
 
+int RemoveFile(PSHREDDERFILE pShredderFile);
 int checkIfFileExists(char *file);
 int OpenFile(char* file, char* fileMode, PSHREDDERFILE pShredderFile);
 long getFileSize(PSHREDDERFILE pShredderFile);
