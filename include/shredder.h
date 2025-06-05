@@ -6,6 +6,8 @@
 #include<ctype.h>
 #include<stdint.h>
 #include<stdbool.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 #include<unistd.h>
 #include<x86intrin.h>
 #include<errno.h>
@@ -13,6 +15,8 @@
 #include<math.h>
 #include <stdbool.h>
 #include <error.h>
+#include <dirent.h>
+#include <string.h>
 
 
 typedef struct _OPTIONS
@@ -26,6 +30,7 @@ typedef struct _OPTIONS
 	bool remove;
 	bool ignoreWarnings;
 	bool verbose;
+	bool recurse;
 
 
 } OPTIONS, *POPTIONS;

@@ -1,6 +1,31 @@
 #include "shredder.h"
 
 
+int RemoveDirectory(PSHREDDERDIR pShredderDir)
+
+
+{
+
+
+	if ( !pShredderDir->name || !pShredderDir->dir )
+
+
+	{
+
+
+		DEBUGLOGBAD("Empty PSHREDDERFILE provided, returning.\n");
+		return -1;
+
+
+	}  //  if ( !pShredderDir->name || !pShredderDir->dir )
+
+
+	return remove(pShredderDir->name);
+
+
+}  //  int RemoveFile(char *file)
+
+
 int RemoveFile(PSHREDDERFILE pShredderFile)
 
 
@@ -51,6 +76,109 @@ int checkIfFileExists(char *file)
 
 
 }  //  int checkIfFileExists(char *file)
+
+
+int isDirectory(char *filepath)
+
+
+{
+
+
+	struct stat statbuf;
+	if ( stat(filepath, &statbuf) != 0 )
+		return 0;
+	return S_ISDIR(statbuf.st_mode);
+
+
+}  //  int isDirectory(char *filepath)
+
+
+int OpenDirectory(char* directory, PSHREDDERDIR pShredderDir)
+
+
+{
+
+
+
+	DEBUGLOGSTATUS("Opening directory %s\n", directory);
+	DIR* d = opendir(directory);
+
+
+	if ( d != NULL )
+
+
+	{
+
+
+		DEBUGLOGGOOD("File %s successfully opened with mode\n", directory);
+		pShredderDir->dir = d;
+		pShredderDir->name = directory;
+		return 0;
+
+
+	}  //  if ( f != NULL )
+
+
+	DEBUGLOGBAD("Failed while opening %s\n", directory);
+	return -1;
+
+
+} //  int OpenDirectory(char* directory, PSHREDDERDIR pShredderDir)
+
+
+int CloseDirectory(PSHREDDERDIR pShredderDir)
+
+
+{
+
+
+	DEBUGLOGSTATUS("Closing directory %s\n", pShredderDir->name);
+
+
+	if ( !pShredderDir->name || !pShredderDir->dir )
+
+
+	{
+
+
+		DEBUGLOGBAD("Empty PSHREDDERFILE provided, returning.");
+		return -1;
+
+
+	}  //  if ( !pShredderDir->name || !pShredderDir->dir )
+
+
+	int ret = closedir(pShredderDir->dir);
+
+
+	if ( ret == 0 )
+
+
+	{
+
+
+		DEBUGLOGGOOD("Closed directory %s\n", pShredderDir->name);
+
+
+	}  //  if ( ret == 0 )
+
+
+	else
+	
+
+	{
+
+	
+		DEBUGLOGBAD("Error when closing directory %s\n", pShredderDir->name);
+
+
+	}  //  else	
+
+
+	return ret;
+
+
+}  //  int CloseDirectory(PSHREDDERDIR pShredderDir)
 
 
 int OpenFile(char* file, char* fileMode, PSHREDDERFILE pShredderFile)
@@ -469,6 +597,7 @@ int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 	DEBUGLOGSTATUS("Calculating shredded file size for file %s\n", pShredderFile->name);
 	long shreddedFileSize = CalcShreddedFileSize(pShredderFile, flags);
 	DEBUGLOGGOOD("Calculated shredded file size for file %s: %ld\n", pShredderFile->name, shreddedFileSize);
+	VERBOSEPRINT(flags, "Overwriting %s\n", pShredderFile->name);
 
 	while ( round < flags.times )
 
@@ -476,7 +605,7 @@ int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 	{
 
 
-		VERBOSEPRINT(flags, "Overwriting %s(%d/%d)\n", pShredderFile->name, round+1, flags.times);
+		VERBOSEPRINT(flags, "\t%s: Round (%d/%d)\n", pShredderFile->name, round+1, flags.times);
 		DEBUGLOGSTATUS("Running shred #%d on file %s\n", round, pShredderFile->name);
 		if ( ShredFileRound(pShredderFile, shreddedFileSize) == -1 )
 
@@ -491,12 +620,14 @@ int ShredFile(PSHREDDERFILE pShredderFile, OPTIONS flags)
 		}  //  if ( ShredFileRound(pShredderFile) == -1 )
 
 
-		VERBOSEPRINT(flags, "Overwrote %s(%d/%d)\n", pShredderFile->name, round+1, flags.times);
 		round++;
 		DEBUGLOGGOOD("Ran shred #%d on file %s\n", round, pShredderFile->name);
 
 
 	}  //  while ( round < TIMES )
+
+
+	VERBOSEPRINT(flags, "Overwrote %s\n", pShredderFile->name);
 
 
 	return 1;

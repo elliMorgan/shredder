@@ -22,9 +22,10 @@ struct option const long_opts[] =
 
 
 	{"help", no_argument, NULL, 'h'},
+	{"recurse", no_argument, NULL, 'r'},
 	{"times", required_argument, NULL, 't'},
 	{"pad", required_argument, NULL, 'p'},
-	{"remove", no_argument, NULL, 'r'},
+	{"delete", no_argument, NULL, 'd'},
 	{"ignore-warnings", no_argument, NULL, 'i'},
 	{"verbose", no_argument, NULL, 'v'}
 
@@ -46,9 +47,10 @@ even with specialized software, or very expensive hardware.\n\
 	-h, --help Display this message and exit.\n\
 	-t, --times Overwrite file/s N times instead of default(%d).\n\
 	-p, --pad Pad the shredded file to N bytes instead of default(%d).\n\
-	-r, --remove Remove the file/s provided once shredding is complete.\n\
+	-d, --delete Remove the file/s provided once shredding is complete.\n\
 	-i, --ignore-warnings Ignore the warnings and immediately destroy the files.\n\
 	-v, --verbose Display the current progress and status of the program.\n\
+	-r, --recurse Recurse through directories.\n\
 ", TIMES, PADDINGSIZE);
 
 
@@ -118,6 +120,181 @@ int getConf()
 }  //  int getConf()
 
 
+void doFile(char *filename, OPTIONS flags)
+
+
+{
+
+
+		SHREDDERFILE ShredderFile;
+
+
+		if ( checkIfFileExists(filename) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while confirming existance of %s", filename);
+
+
+		}  //  if ( checkIfFileExists(filename) == -1 )
+
+
+
+		else if ( OpenFile(filename, "r+", &ShredderFile) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while opening %s", filename);
+
+
+		}  //  else if ( OpenFile(filename, "r+", &ShredderFile) == -1 )
+
+
+		else if ( ShredFile(&ShredderFile, flags) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while shredding %s", filename);
+
+
+		}  //  else if ( ShredFile(filename, "r+", &ShredderFile) == -1 )
+
+
+		else if ( CloseFile(&ShredderFile) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while shredding %s", filename);
+
+
+		}  //  else if ( CloseFile(&ShredderFile) == -1 )
+
+
+
+		if ( flags.remove && RemoveFile(&ShredderFile) != 0 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while removing file %s", filename);
+
+
+		}  //  if ( flags.remove )
+
+
+}  //  void doFile(char *filename, OPTIONS flags)
+
+
+void doOption(char *filename, OPTIONS flags)
+
+
+{
+
+
+	SHREDDERDIR currentShredderDir;
+	int dirret = 0;
+
+
+	if ( isDirectory(filename) && flags.recurse && (dirret=OpenDirectory(filename, &currentShredderDir) ) == 0 )
+
+
+	{
+
+
+		struct dirent* entry = NULL;
+	    while ((entry = readdir(currentShredderDir.dir)) != NULL) 
+
+
+	    {
+
+
+	        char full_name[MAX_FILE_NAME_SIZE] = { 0 };
+	        
+
+	        snprintf(full_name, MAX_FILE_NAME_SIZE, "%s/%s", filename, entry->d_name);
+
+
+	        if ( 
+	        	// entry->d_type == DT_DIR && 
+	        	strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0 )
+
+
+	        {
+	    
+
+                DEBUGLOGGOOD("%s\n", full_name);
+                doOption(full_name, flags);	    
+
+
+	        }  //  if ( entry->d_type == DT_DIR && strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0 )
+
+
+	    }  //  while ((entry = readdir(directory)) != NULL)
+
+
+		if ( CloseDirectory(&currentShredderDir) == -1 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while closing directory %s", filename);
+
+
+		}  //  if ( CloseDirectory(&currentShredderDir) ) 
+
+
+		if ( flags.remove && RemoveDirectory(&currentShredderDir) != 0 )
+
+
+		{
+
+
+			error(EXIT_FAILURE, errno, "Error while removing directory %s", currentShredderDir.name);
+
+
+		}  //  if ( flags.remove && RemoveDirectory(&currentShredderDir) != 0 )
+
+
+	}  //  if ( isDirectory(filename) && flags.recurse && (dirret=OpenDirectory(filename, &currentShredderDir) ) == 0 )
+
+
+	else if ( dirret != 0 )
+
+
+	{
+
+
+		error(EXIT_FAILURE, errno, "Error while opening directory %s (dirret: %d)", filename, dirret);
+
+
+	}  //  else if ( dirret != 0 )
+
+
+	else
+
+
+	{
+
+
+		doFile(filename, flags);
+
+
+	}  //  else
+
+
+}  //  void doOption(char *filename, OPTIONS flags)
+
+
 int main(
 
 	int argc, 
@@ -131,8 +308,8 @@ int main(
 
 
 	int currentFlag;
-	OPTIONS flags = {TIMES, PADDINGSIZE, false, false, false};
-	while ( (currentFlag=getopt_long(argc, argv, "ivhrt:p:", long_opts, NULL)) != -1 )
+	OPTIONS flags = {TIMES, PADDINGSIZE, false, false, false, false};
+	while ( (currentFlag=getopt_long(argc, argv, "ivrhdt:p:", long_opts, NULL)) != -1 )
 
 
 	{
@@ -175,7 +352,7 @@ int main(
 			}  //  if ( !isInt(optarg) )
 			flags.pad = atoi(optarg);			
 			break;
-		case 'r':
+		case 'd':
 			flags.remove = true;
 			break;
 		case 'i':
@@ -183,6 +360,9 @@ int main(
 			break;
 		case 'v':
 			flags.verbose = true;
+			break;
+		case 'r':
+			flags.recurse = true;
 			break;
 		default:
 			e_usage(EXIT_USAGE, argv[0]);
@@ -223,69 +403,7 @@ int main(
 	{
 
 
-		SHREDDERFILE ShredderFile;
-
-
-		if ( checkIfFileExists(file[currentFile]) == -1 )
-
-
-		{
-
-
-			error(EXIT_FAILURE, errno, "%s", file[currentFile]);
-
-
-		}  //  if ( checkIfFileExists(file[currentFile]) == -1 )
-
-
-
-		else if ( OpenFile(file[currentFile], "r+", &ShredderFile) == -1 )
-
-
-		{
-
-
-			error(EXIT_FAILURE, errno, "Error while opening %s", file[currentFile]);
-
-
-		}  //  else if ( OpenFile(file[currentFile], "r+", &ShredderFile) == -1 )
-
-
-		else if ( ShredFile(&ShredderFile, flags) == -1 )
-
-
-		{
-
-
-			error(EXIT_FAILURE, errno, "Error while shredding %s", file[currentFile]);
-
-
-		}  //  else if ( ShredFile(file[currentFile], "r+", &ShredderFile) == -1 )
-
-
-		else if ( CloseFile(&ShredderFile) == -1 )
-
-
-		{
-
-
-			error(EXIT_FAILURE, errno, "Error while shredding %s", file[currentFile]);
-
-
-		}  //  else if ( CloseFile(&ShredderFile) == -1 )
-
-
-
-		if ( flags.remove && RemoveFile(&ShredderFile) != 0 )
-
-
-		{
-
-
-			error(EXIT_FAILURE, errno, "Error while removing file %s", file[currentFile]);
-
-
-		}  //  if ( flags.remove )
+		doOption(file[currentFile], flags);
 
 
 	}  //  for ( int currentFile = 0; currentFile < nFiles; currentFile++ )
