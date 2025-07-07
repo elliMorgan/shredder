@@ -9,9 +9,16 @@ all: clean $(TARGET)
 
 
 $(TARGET): $(OBJS)
-	gcc $(CFLAGS) -o $(TARGET) $(OBJS)
+	gcc $(CFLAGS) -o $(TARGET) $(OBJS) -Wl,--build-id=none
 	strip --strip-all $(TARGET)
+
+
+install: 
 	mv $(TARGET) $(BIN)
+
+
+uninstall:
+	-rm $(BIN)
 
 
 debug: CFLAGS += -DDEBUG
@@ -25,5 +32,4 @@ debug: clean  $(TARGET)
 clean:
 	-rm $(TARGET)
 	-rm $(OBJS)
-	-rm $(BIN)
 

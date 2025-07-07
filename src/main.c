@@ -40,7 +40,7 @@ void help(char *progname)
 
 
 	fprintf(stdout, "\
-%s: Repeatedly overwrite the provided files, making the recovery virtually impossible, \n\
+%s: Repeatedly overwrite the provided files, making file recovery virtually impossible, \n\
 even with specialized software, or very expensive hardware.\n\
 \n", progname);
 	fprintf(stdout, "\
