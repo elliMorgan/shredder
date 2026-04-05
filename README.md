@@ -1,9 +1,9 @@
 # Shredder
 
 
-	This is a personal project in which I implement my own version of the shred command. I am only uploading this
-	recently, and neglected to provide documentation for this program. Note that it is likely more wise to use the
-	shred command, as it is more widely tested and accepted.
+This is a personal project in which I implement my own version of the shred command. I am only 
+uploading this recently, and neglected to provide documentation for this program. Note that it is 
+likely more wise to use the shred command, as it is more widely tested and accepted.
 
 ```
 shredder -h           
@@ -19,5 +19,7 @@ even with specialized software, or very expensive hardware.
         -r, --recurse Recurse through directories.
 ```
 
-	This can be compiled by running the following command
+This can be compiled by running the following command
+```
+gmake -C src 
 ```
